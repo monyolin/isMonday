@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日は月曜日ですか？</title>
+<meta name="description" content="今日が月曜日かどうかを、はっきり判定します。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* default = 月曜以外（解放） */
+    --bg:#F0ECDF;
+    --bg2:#FBF9F1;
+    --ink:#20242E;
+    --muted:#6E7078;
+    --seal:#138A5A;
+    --seal-ink:#FBF9F1;
+    --glow:rgba(246,185,26,.55);
+    --hair:rgba(32,36,46,.10);
+    --grid:rgba(32,36,46,0);
+  }
+  [data-state="monday"]{
+    --bg:#14121E;
+    --bg2:#1D1A2C;
+    --ink:#EEEADC;
+    --muted:#9A93AE;
+    --seal:#E0483A;
+    --seal-ink:#EEEADC;
+    --glow:rgba(224,72,58,.18);
+    --hair:rgba(238,234,220,.10);
+    --grid:rgba(238,234,220,.045);
+  }
+  [data-state="sunday"]{
+    --bg:#EBE5D6;
+    --bg2:#F6F2E8;
+    --ink:#2A2622;
+    --muted:#736E64;
+    --seal:#D98322;
+    --seal-ink:#F6F2E8;
+    --glow:rgba(217,131,34,.40);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Zen Kaku Gothic New",system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    transition:background .6s ease,color .6s ease;
+    overflow-x:hidden;
+  }
+
+  .stage{
+    position:relative;
+    min-height:100svh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:clamp(1.4rem,4vh,2.6rem);
+    padding:clamp(1.5rem,5vw,3rem);
+    text-align:center;
+    isolation:isolate;
+  }
+  /* 雰囲気：上からの光／月曜は格子（カレンダー罫）*/
+  .stage::before{
+    content:"";
+    position:absolute;inset:0;z-index:-2;
+    background:radial-gradient(120% 80% at 50% -10%,var(--glow),transparent 60%);
+    transition:background .6s ease;
+  }
+  .stage::after{
+    content:"";
+    position:absolute;inset:0;z-index:-1;
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:34px 34px;
+    mask-image:radial-gradient(100% 100% at 50% 30%,#000 40%,transparent 78%);
+    transition:opacity .6s ease;
+  }
+
+  .eyebrow{
+    font-size:clamp(.82rem,2.4vw,1.05rem);
+    letter-spacing:.32em;
+    font-weight:700;
+    color:var(--muted);
+    text-indent:.32em;
+  }
+
+  .verdict{display:flex;flex-direction:column;align-items:center;gap:1rem}
+  .answer-wrap{position:relative;display:inline-block;padding:0 .12em}
+  .answer{
+    display:block;
+    font-family:"Dela Gothic One",sans-serif;
+    font-size:clamp(5.4rem,26vw,17rem);
+    line-height:.86;
+    letter-spacing:-.02em;
+    color:var(--ink);
+  }
+  /* 判子（朱肉）*/
+  .seal{
+    position:absolute;
+    top:-.2em;right:-.55em;
+    display:grid;place-items:center;
+    width:clamp(3.1rem,11vw,5.2rem);
+    aspect-ratio:1;
+    border:.18em solid var(--seal);
+    border-radius:50%;
+    color:var(--seal);
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    font-weight:900;
+    font-size:clamp(.78rem,2.6vw,1.18rem);
+    letter-spacing:.04em;
+    transform:rotate(-11deg);
+    background:color-mix(in srgb,var(--seal) 9%,transparent);
+  }
+
+  .date{
+    font-size:clamp(1rem,3.4vw,1.45rem);
+    font-weight:500;
+    color:var(--muted);
+    letter-spacing:.06em;
+  }
+
+  .counter{display:flex;flex-direction:column;gap:.5rem}
+  .counter-label{
+    font-size:clamp(.78rem,2.3vw,.95rem);
+    letter-spacing:.2em;
+    color:var(--muted);
+  }
+  .counter-value{
+    font-family:"JetBrains Mono",monospace;
+    font-weight:700;
+    font-size:clamp(1.7rem,7vw,3rem);
+    letter-spacing:.04em;
+    font-variant-numeric:tabular-nums;
+    color:var(--ink);
+  }
+
+  .comment{
+    max-width:30ch;
+    font-size:clamp(1rem,3.2vw,1.25rem);
+    font-weight:500;
+    line-height:1.7;
+    color:var(--ink);
+    border-top:1px solid var(--hair);
+    padding-top:clamp(1.1rem,3vh,1.6rem);
+  }
+
+  .foot{
+    display:flex;flex-direction:column;align-items:center;gap:.9rem;
+    margin-top:.4rem;
+  }
+  .share{
+    font-family:inherit;font-weight:700;
+    font-size:.95rem;letter-spacing:.08em;
+    color:var(--bg);
+    background:var(--ink);
+    border:none;border-radius:999px;
+    padding:.85em 1.9em;
+    cursor:pointer;
+    transition:transform .15s ease,opacity .2s ease;
+  }
+  .share:hover{transform:translateY(-2px)}
+  .share:focus-visible{outline:3px solid var(--seal);outline-offset:3px}
+  .tz{font-size:.72rem;letter-spacing:.18em;color:var(--muted)}
+
+  .toast{
+    position:fixed;left:50%;bottom:2rem;
+    transform:translate(-50%,1.5rem);
+    background:var(--ink);color:var(--bg);
+    font-size:.85rem;font-weight:700;letter-spacing:.06em;
+    padding:.7em 1.3em;border-radius:999px;
+    opacity:0;pointer-events:none;
+    transition:opacity .3s ease,transform .3s ease;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* 登場アニメ：判決が下る */
+  @keyframes drop{0%{opacity:0;transform:translateY(-.18em) scale(1.06)}100%{opacity:1;transform:none}}
+  @keyframes stamp{0%{opacity:0;transform:rotate(-11deg) scale(2.4)}60%{opacity:1;transform:rotate(-11deg) scale(.9)}80%{transform:rotate(-11deg) scale(1.05)}100%{transform:rotate(-11deg) scale(1)}}
+  @keyframes rise{0%{opacity:0;transform:translateY(.6rem)}100%{opacity:1;transform:none}}
+  .answer{animation:drop .55s cubic-bezier(.2,.7,.2,1) both}
+  .seal{animation:stamp .6s cubic-bezier(.2,1.2,.3,1) .35s both}
+  .eyebrow{animation:rise .5s ease both}
+  .date{animation:rise .5s ease .15s both}
+  .counter{animation:rise .5s ease .3s both}
+  .comment{animation:rise .5s ease .45s both}
+  .foot{animation:rise .5s ease .6s both}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body data-state="free">
+  <div class="stage" id="stage">
+    <p class="eyebrow">本日の判定</p>
+
+    <div class="verdict">
+      <span class="answer-wrap">
+        <span class="answer" id="answer">いいえ</span>
+        <span class="seal" id="seal">セーフ</span>
+      </span>
+      <p class="date" id="date">—</p>
+    </div>
+
+    <div class="counter">
+      <p class="counter-label" id="counterLabel">次の月曜日まで、あと</p>
+      <p class="counter-value" id="counter">--:--:--</p>
+    </div>
+
+    <p class="comment" id="comment">—</p>
+
+    <div class="foot">
+      <button class="share" id="share">結果をシェア</button>
+      <span class="tz">あなたの端末の時刻で判定 · 毎週やってくる</span>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+<script>
+  const WD = ["日","月","火","水","木","金","土"];
+  const $ = id => document.getElementById(id);
+
+  const commentsMonday = [
+    "逃げ場はない。まずコーヒーを淹れろ。",
+    "胃が重いのは、気のせいではない。",
+    "あと4日と思えば…いや、思わない方がいい。",
+    "受信トレイが、週末分の恨みを携えている。",
+    "今この瞬間が、今週で一番つらい。あとは下り坂だ。"
+  ];
+  const commentsByDay = {
+    0:"サザエさんが、近づいてくる音がする。",
+    2:"最悪の山は越えた。あとは惰性で進める。",
+    3:"折り返し地点。週末の輪郭が見えてきた。",
+    4:"明日さえ耐えれば、解放される。",
+    5:"今夜だけは、世界の王様でいていい。",
+    6:"月曜のことは、考えるな。今は休め。"
+  };
+
+  function pad(n){return String(n).padStart(2,"0")}
+
+  function render(){
+    const now = new Date();
+    const day = now.getDay();
+    const isMon = day === 1;
+
+    // 状態（世界観）の切り替え
+    document.body.dataset.state = isMon ? "monday" : (day === 0 ? "sunday" : "free");
+
+    $("answer").textContent = isMon ? "はい" : "いいえ";
+    $("seal").textContent   = isMon ? "確定" : (day === 0 ? "予報注意" : "セーフ");
+    $("date").textContent   =
+      `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${WD[day]}）`;
+
+    // コメント
+    if(isMon){
+      const idx = Math.floor((now.getFullYear()*100 + now.getMonth()*10 + now.getDate()) % commentsMonday.length);
+      $("comment").textContent = commentsMonday[idx];
+    }else{
+      $("comment").textContent = commentsByDay[day] || "";
+    }
+
+    // カウントダウン
+    let target, label;
+    if(isMon){
+      // この月曜日が終わる（翌0:00）まで
+      target = new Date(now); target.setHours(24,0,0,0);
+      label = "この月曜日が終わるまで、あと";
+    }else{
+      // 次の月曜0:00まで
+      const add = (8 - day) % 7 || 7;
+      target = new Date(now); target.setHours(0,0,0,0); target.setDate(target.getDate()+add);
+      label = "次の月曜日まで、あと";
+    }
+    $("counterLabel").textContent = label;
+
+    let ms = target - now;
+    if(ms < 0) ms = 0;
+    const s = Math.floor(ms/1000);
+    const d = Math.floor(s/86400);
+    const h = Math.floor(s%86400/3600);
+    const m = Math.floor(s%3600/60);
+    const sec = s%60;
+    $("counter").textContent = (d>0 ? `${d}日 ` : "") + `${pad(h)}:${pad(m)}:${pad(sec)}`;
+  }
+
+  render();
+  setInterval(render, 1000);
+
+  // シェア
+  $("share").addEventListener("click", async ()=>{
+    const isMon = new Date().getDay() === 1;
+    const text = isMon
+      ? "【確定】今日は月曜日です。"
+      : "朗報。今日は月曜日ではありません。";
+    const shareData = { title:"今日は月曜日ですか？", text, url:location.href };
+    try{
+      if(navigator.share){ await navigator.share(shareData); return; }
+      await navigator.clipboard.writeText(`${text} ${location.href}`);
+      toast("コピーしました");
+    }catch(e){ /* キャンセル等は無視 */ }
+  });
+
+  function toast(msg){
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>t.classList.remove("show"), 2000);
+  }
+</script>
+</body>
+</html>
